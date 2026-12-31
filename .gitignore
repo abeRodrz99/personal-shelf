@@ -1,0 +1,8 @@
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store
+shelf-library.json
+chapter-library.json
