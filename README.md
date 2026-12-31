@@ -1,30 +1,26 @@
 # Shelf
 
-A personal reading journal for physical books and audiobooks. This is the source of the latest existing Shelf site, with its current design, reading dashboard, editable heatmap history, library filters and collections, notes, dictionary lookup, pronunciation, and custom appearance settings.
+Personal reading journal for physical books and audiobooks. The existing design, progress forms, activity heatmap and editable history, collections, notes, vocabulary and pronunciation are preserved.
 
-## Run locally
+## Deploy
 
-No npm install or build is required for this version. Serve the repository root with a static server:
+1. In Neon, enable Managed Better Auth and Data API on the same branch/database. Run `neon/001_initial_schema.sql` once (skip if already completed). Refresh the Data API schema cache and check security advisors.
+2. In Vercel, open the project > Settings > Environment Variables and add the following to Production (and Preview if desired):
+   - `VITE_NEON_AUTH_URL`: exact HTTPS Auth URL from Neon Auth settings.
+   - `VITE_NEON_DATA_API_URL`: exact HTTPS Data API URL from Neon Data API settings, including /rest/v1.
+   - `GOOGLE_BOOKS_API_KEY`: your Google Books API key. It is server-only. Never prefix it with VITE_.
+3. In Neon Auth, add your Vercel production origin and `https://shelf.abelrodrz.com` to trusted domains. Enable email/password authentication and configure email verification if desired.
+4. Redeploy the latest main commit. The repository's Vercel config uses Vite and npm. If Vercel has old project overrides, set Framework Preset to Vite, build command to npm run build, output directory to dist.
+5. Open the deployed site, create an account, and check your email if verification is required. Sign in and add a test book, then reload to verify the database sync. Test a second browser with the same credentials.
 
-```sh
-python3 -m http.server 8000
-```
+Google Books searches through a bounded Vercel function at /api/books. Restrict the Google API key to Books API and set a reasonable quota. The search endpoint requires a token accepted by the Neon Data API. Add a Vercel Firewall rate limit if available, and disable public signup in Neon Auth after creating your personal account if you do not want other accounts. Dictionary lookup and browser speech synthesis require no key.
 
-Open http://localhost:8000.
+## Existing data
 
-## Deploy to Vercel
+New accounts begin empty. Export the library from the old site under Settings > Export. On the new app, sign in and import that JSON in Settings into an empty account. In a browser with previous local data, the sign-in screen also offers a legacy export. Import is explicit; no sample data is silently uploaded. Keep the exported file private.
 
-1. Import this repository in Vercel.
-2. Choose **Other** as the framework preset, with the repository root as the root directory.
-3. No install or build command is required. Serve the repository root as the output directory.
-4. Deploy, then add `shelf.abelrodrz.com` in the project's Settings > Domains and configure the exact DNS record Vercel specifies.
+The account's books, history, lists, notes, words and preferences use authenticated Data API calls with row-level security. The app writes changed rows only and shows save/retry status. There is no offline sync or cross-device conflict resolution; avoid simultaneous edits to the same book and reload on another device to see recent changes. If a save fails, retry or export before leaving the page.
 
-## Current storage and integrations
+## Local development
 
-This version stores the library, reading history, lists, notes, vocabulary, and settings in browser local storage. It includes sample data for a fresh installation. Exports are available under Settings.
-
-Google Books search currently uses the public API directly. Dictionary definitions use the Free Dictionary API, and pronunciation uses the browser speech synthesis API. No API keys are included.
-
-The planned production upgrade is Neon PostgreSQL, Neon Auth, authenticated access with row-level security, a server-side Google Books API key, and an import flow for existing library exports. These are not yet configured. Do not rely on the current static app for cross-device sync or authentication.
-
-Before switching domains, export your existing library from Settings. Browser data is scoped to the original domain and does not automatically transfer. Keep exported personal reading data and all credentials out of this public repository.
+Copy .env.example to .env.local and fill in the URLs and key. Run npm install and npm run dev. For the Google Books Vercel function, use vercel dev with the same environment variables. Never commit actual keys or reading exports.
