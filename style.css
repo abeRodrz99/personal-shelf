@@ -421,9 +421,8 @@ html{scrollbar-gutter:stable}
 
 /* Compact, browseable book search and small-screen activity calendar. */
 .live-book-search{margin:0 0 12px}
-.catalog-query{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:8px;align-items:center}
-.catalog-query input,.catalog-query select{margin:0;min-width:0;font-size:16px}
-.catalog-query select{font-size:13px}
+.catalog-query{display:block}
+.catalog-query input{width:100%;margin:0;min-width:0;font-size:16px}
 .search-hint{padding:24px 4px;text-align:center;font-size:14px}
 .search-results-header{font-size:12px;padding:6px 3px}
 .catalog-result{display:grid;grid-template-columns:50px minmax(0,1fr) 18px;align-items:center;gap:13px;width:100%;text-align:left;padding:12px 5px;border-bottom:1px solid var(--border);border-radius:0}
@@ -453,7 +452,6 @@ html{scrollbar-gutter:stable}
  .mobile-day.today{outline:1px solid var(--accent);outline-offset:-1px}
  .mobile-day:disabled{opacity:.3}
  .mobile-heat-nav button:disabled{opacity:.35}
- .catalog-query{grid-template-columns:minmax(0,1fr) 116px}
  .catalog-preview-hero{grid-template-columns:80px minmax(0,1fr);gap:14px}
  .catalog-preview-hero .cover{width:80px;height:120px}
  .catalog-preview-hero h3{font-size:21px}

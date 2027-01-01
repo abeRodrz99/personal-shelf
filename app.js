@@ -222,24 +222,25 @@ const sourceName=s=>({hardcover:'Hardcover',google:'Google Books',custom:'Custom
 function loanBadge(b){if(!b.isLibrary)return '';const late=b.returnDate&&b.returnDate<localDate();return '<span class="loan-badge'+(late?' overdue':'')+'">Library'+(b.returnDate?' · '+(late?'Overdue: ':'Due ')+esc(dateText(b.returnDate)):'')+'</span>'}
 function plainDescription(s){const doc=new DOMParser().parseFromString(String(s||''),'text/html');doc.querySelectorAll('script,style').forEach(n=>n.remove());doc.querySelectorAll('p,br,li,div').forEach(n=>n.append('\n'));return (doc.body.textContent||'').trim().slice(0,30000)}
 async function catalog(source,q,signal){const r=await searchBooks(q,source,signal);if(!r.ok)throw Error(sourceName(source)+' search unavailable');const res=await r.json();return (res.items||[]).map(i=>{const v=i.volumeInfo||{};const b=source==='hardcover'?{...i}:{title:v.title,author:v.authors?.join(', ')||'Unknown author',total:v.pageCount||0,image:v.imageLinks?.thumbnail||'',description:v.description||'',googleId:i.id,isbn:v.industryIdentifiers?.find(x=>x.type==='ISBN_13')?.identifier};return {...b,image:/^https?:\/\//i.test(b.image||'')?b.image.replace(/^http:/,'https:'):'',description:plainDescription(b.description),coverSource:b.image?source:'',descriptionSource:b.description?source:'',color:'#385e60'}}).filter(b=>b.title)}
-let searchTimer,searchController,searchQuery='',activeCatalog='hardcover',searchState='idle',searchNotice='',previewBook=null;
+let searchTimer,searchController,searchQuery='',searchState='idle',searchNotice='',previewBook=null;
 const bookCache=new Map();
 function stopSearch(){clearTimeout(searchTimer);searchController?.abort();pendingSearch++}
 function openSearch(restore=false){
  stopSearch();selected=null;previewBook=null;
- if(!restore){searchResults=[];searchQuery='';activeCatalog='hardcover';searchState='idle';searchNotice=''}
- modal('Add a book','<form id="bookSearch" class="live-book-search"><div class="catalog-query"><input type="search" name="q" id="catalogQuery" aria-label="Search title author or ISBN" placeholder="Title, author or ISBN" autocomplete="off" maxlength="200" value="'+esc(searchQuery)+'"><select name="source" aria-label="Catalog source"><option value="hardcover" '+(activeCatalog==='hardcover'?'selected':'')+'>Hardcover</option><option value="google" '+(activeCatalog==='google'?'selected':'')+'>Google Books</option></select></div></form><div id="results" aria-live="polite"></div><div class="modal-actions"><button type="button" class="secondary" data-manual>Enter manually</button></div>',{kind:'search'});
- paintSearch();const form=$('#bookSearch');form.elements.q.addEventListener('input',()=>scheduleSearch());form.elements.source.addEventListener('change',()=>scheduleSearch(true));
- if(restore&&searchState==='loading')scheduleSearch(true);
+ if(!restore){searchResults=[];searchQuery='';searchState='idle';searchNotice=''}
+ modal('Add a book','<form id="bookSearch" class="live-book-search"><div class="catalog-query"><input type="search" name="q" id="catalogQuery" aria-label="Search title author or ISBN" placeholder="Title, author or ISBN" autocomplete="off" maxlength="200" value="'+esc(searchQuery)+'"></div></form><div id="results" aria-live="polite"></div><div class="modal-actions"><button type="button" class="secondary" data-manual>Enter manually</button></div>',{kind:'search'});
+ paintSearch();const form=$('#bookSearch');form.elements.q.addEventListener('input',()=>scheduleSearch());
+ if(restore&&(searchState==='loading'||searchState==='partial'))scheduleSearch(true);
 }
 function paintSearch(){
  const el=$('#results');if(!el)return;
  const state=searchState;
- el.innerHTML=state==='idle'?'<p class="search-hint muted">Start typing to find a book.</p>':state==='loading'?'<p class="search-hint muted">Searching…</p>':state==='error'?'<p class="search-hint muted">'+esc(searchNotice)+'</p><button type="button" class="secondary" data-retry-books>Try again</button>':searchResults.length?'<div class="search-results-header muted">'+esc(searchNotice||sourceName(activeCatalog))+'</div>'+searchResults.map((b,i)=>'<button type="button" class="catalog-result" data-result="'+i+'">'+cover(b)+'<div class="result-body"><h3>'+esc(b.title)+'</h3><p>'+esc(b.author)+'</p>'+(b.total?'<small class="muted">'+esc(b.total)+' pages</small>':'')+'</div><span class="catalog-chevron" aria-hidden="true">›</span></button>').join(''):'<p class="search-hint muted">No matches found. Try a different title, author or source.</p>';
+ const list=searchResults.map((b,i)=>'<button type="button" class="catalog-result" data-result="'+i+'">'+cover(b)+'<div class="result-body"><h3>'+esc(b.title)+'</h3><p>'+esc(b.author)+'</p>'+(b.total?'<small class="muted">'+esc(b.total)+' pages</small>':'')+'</div><span class="catalog-chevron" aria-hidden="true">›</span></button>').join('');
+ el.innerHTML=state==='idle'?'<p class="search-hint muted">Start typing to find a book.</p>':state==='error'?'<p class="search-hint muted">'+esc(searchNotice)+'</p><button type="button" class="secondary" data-retry-books>Try again</button>':list?list+(state==='partial'?'<p class="search-hint muted">Finding more results…</p>':''):state==='loading'||state==='partial'?'<p class="search-hint muted">Searching…</p>':'<p class="search-hint muted">No matches found. Try another title, author or ISBN.</p>';
 }
 function scheduleSearch(immediate=false){
  const form=$('#bookSearch');if(!form)return;stopSearch();
- searchQuery=form.elements.q.value;activeCatalog=form.elements.source.value;const q=searchQuery.trim();
+ searchQuery=form.elements.q.value;const q=searchQuery.trim();
  searchResults=[];searchNotice='';searchState=q.length<2?'idle':'loading';paintSearch();
  if(q.length>=2)searchTimer=setTimeout(()=>search(q),immediate?0:500);
 }
@@ -247,22 +248,53 @@ async function cachedCatalog(source,q,signal){
  const key=source+':'+q.trim().toLowerCase();if(bookCache.has(key))return bookCache.get(key);
  const result=await catalog(source,q,signal);if(!signal?.aborted){if(bookCache.size>=60)bookCache.delete(bookCache.keys().next().value);bookCache.set(key,result)}return result;
 }
+// Both providers are queried automatically. Merge equivalent works while retaining the
+// preferred Hardcover description and the identifiers needed to compare metadata later.
+const catalogNorm=x=>String(x||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+function sameCatalogBook(a,b){
+ return Boolean((a.isbn&&b.isbn&&a.isbn===b.isbn)||(catalogNorm(a.title)&&catalogNorm(a.title)===catalogNorm(b.title)&&a.author&&b.author&&a.author!=='Unknown author'&&catalogNorm(a.author)===catalogNorm(b.author)));
+}
+function mergeCatalogResults(hardcover=[],google=[]){
+ const merged=[];
+ for(let i=0;i<Math.max(hardcover.length,google.length);i++){
+  for(const incoming of [hardcover[i],google[i]]){
+   if(!incoming)continue;
+   const index=merged.findIndex(b=>sameCatalogBook(b,incoming));
+   if(index<0){merged.push({...incoming});continue}
+   const existing=merged[index],preferred=existing.hardcoverId?existing:incoming.hardcoverId?incoming:existing,other=preferred===existing?incoming:existing;
+   merged[index]={...preferred,
+    image:preferred.image||other.image,coverSource:preferred.image?preferred.coverSource:other.coverSource,
+    description:preferred.description||other.description,descriptionSource:preferred.description?preferred.descriptionSource:other.descriptionSource,
+    googleId:preferred.googleId||other.googleId,hardcoverId:preferred.hardcoverId||other.hardcoverId,
+    isbn:preferred.isbn||other.isbn,total:preferred.total||other.total};
+  }
+ }
+ return merged;
+}
 async function search(q){
- if(!$('#bookSearch'))return;const token=++pendingSearch,source=activeCatalog;searchController?.abort();const controller=new AbortController();searchController=controller;
- let items,notice='',firstError=false;
- try{try{items=await cachedCatalog(source,q,controller.signal)}catch(e){if(controller.signal.aborted)return;firstError=true;items=[]}
- if(!items.length&&source==='hardcover'){try{items=await cachedCatalog('google',q,controller.signal);if(items.length)notice='Google Books · Hardcover '+(firstError?'unavailable':'had no matches')}catch(e){if(firstError)throw e}}
- else if(firstError)throw Error('Catalog unavailable');
- if(token!==pendingSearch||controller.signal.aborted||!$('#bookSearch'))return;
- searchResults=items;searchNotice=notice;searchState='ready';paintSearch()
- }catch(e){if(token===pendingSearch&&!controller.signal.aborted&&$('#bookSearch')){searchState='error';searchNotice='Book search is unavailable. Try again, switch sources, or enter manually.';paintSearch()}}
+ if(!$('#bookSearch'))return;const token=++pendingSearch;searchController?.abort();const controller=new AbortController();searchController=controller;
+ const results={hardcover:[],google:[]};let finished=0,failed=0;
+ const isCurrent=()=>token===pendingSearch&&!controller.signal.aborted&&$('#bookSearch');
+ const run=async source=>{
+  try{results[source]=await cachedCatalog(source,q,controller.signal)}catch(e){failed++}
+  finally{
+   finished++;
+   if(isCurrent()){
+    searchResults=mergeCatalogResults(results.hardcover,results.google);
+    searchState=finished<2?'partial':failed===2?'error':'ready';
+    searchNotice=failed===2?'Book search is unavailable. Try again or enter manually.':'';
+    paintSearch();
+   }
+  }
+ };
+ await Promise.allSettled([run('hardcover'),run('google')]);
 }
 function catalogPreview(b){
  if(!b)return;stopSearch();previewBook=b;
  const draw=()=>{if(previewBook!==b)return;$('#modal').querySelector('#catalogPreviewDescription').innerHTML=b.description?'<p class="book-description">'+esc(b.description)+'</p><small class="muted">'+esc(sourceName(b.descriptionSource))+'</small>':'<p class="muted">No description available.</p>'};
  modal('Book details','<div class="catalog-preview-hero">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p class="muted">'+esc(b.author)+'</p><p class="catalog-preview-meta">'+(b.total?esc(b.total)+' pages':'')+(b.isbn?' · ISBN '+esc(b.isbn):'')+'</p></div></div><section class="book-modal-section"><h3>Description</h3><div id="catalogPreviewDescription"></div></section><div class="modal-actions"><button class="secondary" data-back-search>Back to search</button><button class="primary" data-add-preview>Add to library</button></div>',{kind:'preview'});draw();
  if(b.googleId&&b.descriptionSource!=='hardcover'){
- const output=$('#catalogPreviewDescription');cachedCatalog('hardcover',b.isbn||b.title+' '+b.author).then(items=>{if(previewBook!==b||!output.isConnected)return;const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');const match=items.find(x=>x.description&&((b.isbn&&x.isbn===b.isbn)||(norm(x.title)===norm(b.title)&&norm(x.author)===norm(b.author))));if(match){Object.assign(b,{description:match.description,descriptionSource:'hardcover',hardcoverId:match.hardcoverId});draw()}}).catch(()=>{})
+ const output=$('#catalogPreviewDescription');cachedCatalog('hardcover',b.isbn||b.title+' '+b.author).then(items=>{if(previewBook!==b||!output.isConnected)return;const match=items.find(x=>x.description&&sameCatalogBook(b,x));if(match){Object.assign(b,{description:match.description,descriptionSource:'hardcover',hardcoverId:match.hardcoverId});draw()}}).catch(()=>{})
  }
 }
 function metadataFields(b){return '<section class="metadata-section"><label class="loan-check"><input type="checkbox" name="isLibrary" '+(b.isLibrary?'checked':'')+'> Library book</label><div id="returnField" '+(b.isLibrary?'':'hidden')+'><label class="field-label" for="returnDate">Return date</label><input type="date" id="returnDate" name="returnDate" value="'+esc(b.returnDate||'')+'"></div></section><section class="metadata-section"><label class="field-label">Book cover</label><div class="metadata-cover"><div id="metadataPreview"></div><div><p id="coverSource" class="muted"></p><div class="metadata-buttons"><button type="button" class="secondary" id="pasteCover">Paste image</button><label class="secondary metadata-file">Upload<input type="file" id="coverFile" accept="image/*"></label><button type="button" class="textbtn" id="removeCover">Remove</button></div><textarea id="pasteTarget" rows="1" placeholder="Or paste image here" aria-label="Paste cover image here"></textarea><p class="muted" id="coverMessage" aria-live="polite"></p></div></div><label class="field-label" for="bookDescription">Description <span class="muted" id="descriptionSource"></span></label><textarea id="bookDescription" name="description" rows="5" maxlength="30000" placeholder="Book summary">'+esc(b.description||'')+'</textarea><button type="button" class="secondary metadata-find" id="findMetadata">Compare Hardcover &amp; Google Books</button><div id="metadataResults" aria-live="polite"></div></section>'}
