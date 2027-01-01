@@ -418,3 +418,44 @@ html{scrollbar-gutter:stable}
 @media(max-width:760px){.top-brand{gap:6px}.shelf-mark{transform:scale(.93);transform-origin:left center;width:31px}}
 
 .metadata-section{margin-top:20px;padding-top:16px;border-top:1px solid var(--line,#ddd)}.metadata-cover{display:grid;grid-template-columns:80px minmax(0,1fr);gap:14px;align-items:start}.metadata-cover .cover{width:76px;height:114px}.metadata-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.metadata-file{display:inline-flex;align-items:center;position:relative;cursor:pointer}.metadata-file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.loan-check{display:flex;gap:10px;align-items:center;font-weight:600}.loan-check input{width:20px;height:20px;accent-color:var(--accent)}.loan-badge{display:inline-block;font-size:12px;line-height:1.4;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;padding:3px 7px;margin:3px 0}.loan-badge.overdue{color:#c34a39;background:#c34a3915}.reading-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.metadata-find{margin-top:12px}.metadata-option{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#ddd)}.metadata-option .cover{width:48px;height:72px}.metadata-option p{margin:4px 0}.metadata-option details p,.book-description{white-space:pre-line;overflow-wrap:anywhere}.metadata-options h4{margin:14px 0 0}.library-tabs{flex-wrap:wrap}.metadata-cover textarea{width:100%;min-height:42px}.book-description{line-height:1.65}.metadata-section [hidden]{display:none!important}#bookSearch .searchform{margin-top:10px}
+
+/* Compact, browseable book search and small-screen activity calendar. */
+.live-book-search{margin:0 0 12px}
+.catalog-query{display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:8px;align-items:center}
+.catalog-query input,.catalog-query select{margin:0;min-width:0;font-size:16px}
+.catalog-query select{font-size:13px}
+.search-hint{padding:24px 4px;text-align:center;font-size:14px}
+.search-results-header{font-size:12px;padding:6px 3px}
+.catalog-result{display:grid;grid-template-columns:50px minmax(0,1fr) 18px;align-items:center;gap:13px;width:100%;text-align:left;padding:12px 5px;border-bottom:1px solid var(--border);border-radius:0}
+.catalog-result:last-child{border-bottom:0}
+.catalog-result:hover{background:var(--soft);border-radius:10px}
+.catalog-result .cover{width:50px;height:75px}
+.catalog-result h3{font-size:15px;line-height:1.3;margin:0}
+.catalog-result p{font-size:13px;margin:4px 0;color:var(--muted)}
+.catalog-chevron{color:var(--muted);font-size:24px;text-align:right}
+.catalog-preview-hero{display:grid;grid-template-columns:100px minmax(0,1fr);gap:20px;align-items:center;margin:4px 0 20px}
+.catalog-preview-hero .cover{width:100px;height:150px}
+.catalog-preview-hero h3{font-size:24px;line-height:1.2;letter-spacing:-.5px;margin:0 0 6px}
+.catalog-preview-meta{font-size:13px;color:var(--muted);margin-top:9px}
+#catalogPreviewDescription .book-description{white-space:pre-wrap;margin:10px 0}
+.mobile-heat{display:none}
+@media(max-width:760px){
+ .activity-panel .heat-scroll{display:none}
+ .activity-panel #heatYear{display:none}
+ .mobile-heat{display:block;margin-top:8px}
+ .mobile-heat-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+ .mobile-heat-nav .iconbtn{width:30px;height:30px;padding:0;font-size:21px;font-weight:500}
+ .mobile-heat-nav strong{font-size:14px;font-weight:650}
+ .mobile-heat-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+ .mobile-weekday{font-size:10px;color:var(--muted);padding-bottom:2px}
+ .mobile-day.heat-cell{aspect-ratio:auto;height:30px;min-height:30px;border-radius:6px;font-size:11px;font-weight:550;color:var(--text)}
+ .mobile-day.level-3,.mobile-day.level-4{color:var(--on-accent,#fff)}
+ .mobile-day.today{outline:1px solid var(--accent);outline-offset:-1px}
+ .mobile-day:disabled{opacity:.3}
+ .mobile-heat-nav button:disabled{opacity:.35}
+ .catalog-query{grid-template-columns:minmax(0,1fr) 116px}
+ .catalog-preview-hero{grid-template-columns:80px minmax(0,1fr);gap:14px}
+ .catalog-preview-hero .cover{width:80px;height:120px}
+ .catalog-preview-hero h3{font-size:21px}
+ .inline-progress input,#progressForm input:not([type=checkbox]),#historyForm input{font-size:16px!important}
+}

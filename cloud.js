@@ -4,18 +4,23 @@ const authUrl = import.meta.env.VITE_NEON_AUTH_URL;
 const dataUrl = import.meta.env.VITE_NEON_DATA_API_URL;
 export const configured = Boolean(authUrl && dataUrl);
 let currentBearer=null;
+export let metadataAvailable=false;
 export const client = configured ? createClient({auth:{url:authUrl},dataApi:{url:dataUrl,options:{global:{fetch:async (input,init)=>{
   const headers=new Headers(input instanceof Request?input.headers:undefined);
   new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
-  currentBearer=headers.get('authorization');
+  const bearer=headers.get('authorization');if(bearer)currentBearer=bearer;
   return fetch(input,init);
 }}}}}) : null;
-export async function searchBooks(q,source='google'){
+export async function searchBooks(q,source='google',signal){
   // A fresh authenticated Data API request provides the SDK's current JWT.
-  currentBearer=null;
-  check(await client.from('books').select('id').limit(1));
+  if(signal?.aborted)throw new DOMException('Aborted','AbortError');
+  if(!currentBearer)check(await client.from('books').select('id').limit(1));
   if(!currentBearer)throw Error('Sign in again to search books');
-  return fetch('/api/books?source='+encodeURIComponent(source)+'&q='+encodeURIComponent(q),{headers:{Authorization:currentBearer}});
+  const url='/api/books?source='+encodeURIComponent(source)+'&q='+encodeURIComponent(q);
+  const request=()=>fetch(url,{headers:{Authorization:currentBearer},signal});
+  let response=await request();
+  if(response.status===401&&!signal?.aborted){check(await client.from('books').select('id').limit(1));response=await request()}
+  return response;
 }
 export const emptyLibrary = () => ({books:[],updates:[],notes:[],words:[],lists:[],baselines:{}});
 const nullable = v => v === '' || v == null ? null : v;
@@ -30,7 +35,7 @@ export function rowsFor(data, settings, user) {
   const own = r => ({user_id:user,...r});
   const books = data.books.map(b => {
     const base = data.baselines[b.id];
-    return own({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:Number(b.total),progress:Number(b.progress),google_id:nullable(b.googleId),isbn:nullable(b.isbn),image:nullable(b.image),color:nullable(b.color),added_on:date(b.addedAt),is_library:!!b.isLibrary,return_date:b.isLibrary?date(b.returnDate):null,description:nullable(b.description),cover_source:nullable(b.coverSource),description_source:nullable(b.descriptionSource),hardcover_id:nullable(b.hardcoverId),baseline_date:date(base?.date),baseline_progress:base?.progress??null,baseline_status:base?.status??null,baseline_format:base?.format??null});
+    return own({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:Number(b.total),progress:Number(b.progress),google_id:nullable(b.googleId),isbn:nullable(b.isbn),image:nullable(b.image),color:nullable(b.color),added_on:date(b.addedAt),...(metadataAvailable?{is_library:!!b.isLibrary,return_date:b.isLibrary?date(b.returnDate):null,description:nullable(b.description),cover_source:nullable(b.coverSource),description_source:nullable(b.descriptionSource),hardcover_id:nullable(b.hardcoverId)}:{}),baseline_date:date(base?.date),baseline_progress:base?.progress??null,baseline_status:base?.status??null,baseline_format:base?.format??null});
   });
   return {
     books,
@@ -62,6 +67,11 @@ async function readTable(table,user) {
 }
 export async function loadLibrary(user) {
   const rows=Object.fromEntries(await Promise.all(tables.map(async t=>[t,await readTable(t,user)])));
+  // Existing libraries remain writable if the optional catalog migration has not run yet.
+  // Check explicitly even for a new account without any books.
+  const probe=await client.from('books').select('is_library,return_date,description,cover_source,description_source,hardcover_id').limit(1);
+  metadataAvailable=!probe.error;
+  if(probe.error&&!/column|schema cache/i.test(probe.error.message||'')&&!['42703','PGRST204'].includes(probe.error.code))check(probe);
   const result=libraryFrom(rows);
   return {...result,baseline:rowsFor(result.data,result.settings,user),hasSettings:rows.user_settings.length>0};
 }
