@@ -24,3 +24,6 @@ The account's books, history, lists, notes, words and preferences use authentica
 ## Local development
 
 Copy .env.example to .env.local and fill in the URLs and key. Run npm install and npm run dev. For the Google Books Vercel function, use vercel dev with the same environment variables. Never commit actual keys or reading exports.
+
+### Library loans and book metadata
+Run `neon/002_book_metadata.sql` in the production database and refresh the Data API schema cache before deploying. Add `HARDCOVER_API_KEY` as a server-side Vercel environment variable (never use a `VITE_` prefix). Existing records are preserved. Custom pasted images are resized and saved in the book's image field.

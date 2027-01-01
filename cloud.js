@@ -10,12 +10,12 @@ export const client = configured ? createClient({auth:{url:authUrl},dataApi:{url
   currentBearer=headers.get('authorization');
   return fetch(input,init);
 }}}}}) : null;
-export async function searchBooks(q){
+export async function searchBooks(q,source='google'){
   // A fresh authenticated Data API request provides the SDK's current JWT.
   currentBearer=null;
   check(await client.from('books').select('id').limit(1));
   if(!currentBearer)throw Error('Sign in again to search books');
-  return fetch('/api/books?q='+encodeURIComponent(q),{headers:{Authorization:currentBearer}});
+  return fetch('/api/books?source='+encodeURIComponent(source)+'&q='+encodeURIComponent(q),{headers:{Authorization:currentBearer}});
 }
 export const emptyLibrary = () => ({books:[],updates:[],notes:[],words:[],lists:[],baselines:{}});
 const nullable = v => v === '' || v == null ? null : v;
@@ -30,7 +30,7 @@ export function rowsFor(data, settings, user) {
   const own = r => ({user_id:user,...r});
   const books = data.books.map(b => {
     const base = data.baselines[b.id];
-    return own({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:Number(b.total),progress:Number(b.progress),google_id:nullable(b.googleId),isbn:nullable(b.isbn),image:nullable(b.image),color:nullable(b.color),added_on:date(b.addedAt),baseline_date:date(base?.date),baseline_progress:base?.progress??null,baseline_status:base?.status??null,baseline_format:base?.format??null});
+    return own({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:Number(b.total),progress:Number(b.progress),google_id:nullable(b.googleId),isbn:nullable(b.isbn),image:nullable(b.image),color:nullable(b.color),added_on:date(b.addedAt),is_library:!!b.isLibrary,return_date:b.isLibrary?date(b.returnDate):null,description:nullable(b.description),cover_source:nullable(b.coverSource),description_source:nullable(b.descriptionSource),hardcover_id:nullable(b.hardcoverId),baseline_date:date(base?.date),baseline_progress:base?.progress??null,baseline_status:base?.status??null,baseline_format:base?.format??null});
   });
   return {
     books,
@@ -44,7 +44,7 @@ export function rowsFor(data, settings, user) {
 }
 export function libraryFrom(r) {
   const data=emptyLibrary();
-  data.books=r.books.map(b=>({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:b.total,progress:b.progress,googleId:b.google_id,isbn:b.isbn,image:b.image,color:b.color,addedAt:b.added_on}));
+  data.books=r.books.map(b=>({id:b.id,title:b.title,author:b.author,format:b.format,status:b.status,total:b.total,progress:b.progress,googleId:b.google_id,isbn:b.isbn,image:b.image,color:b.color,addedAt:b.added_on,isLibrary:!!b.is_library,returnDate:b.return_date,description:b.description,coverSource:b.cover_source,descriptionSource:b.description_source,hardcoverId:b.hardcover_id}));
   for(const b of r.books) if(b.baseline_date) data.baselines[b.id]={date:b.baseline_date,progress:b.baseline_progress,status:b.baseline_status,format:b.baseline_format};
   data.updates=r.reading_updates.map(u=>({id:u.id,bookId:u.book_id,date:u.logged_on,format:u.format,progress:u.progress,createdAt:Date.parse(u.created_at)}));
   data.notes=r.notes.map(n=>({id:n.id,bookId:n.book_id||'',text:n.note_text,location:n.location||'',date:n.noted_on}));
@@ -71,8 +71,8 @@ export async function saveDiff(user,before,after) {
   for(const t of tables){
     const old=new Map(before[t].map(r=>[rowKey(t,r),r]));
     const changed=after[t].filter(r=>JSON.stringify(old.get(rowKey(t,r)))!==JSON.stringify(r));
-    for(let i=0;i<changed.length;i+=100){
-      check(await client.from(t).upsert(changed.slice(i,i+100),{onConflict:[...new Set(['user_id',...keys[t]])].join(',')}));
+    const size=t==='books'?10:100;for(let i=0;i<changed.length;i+=size){
+      check(await client.from(t).upsert(changed.slice(i,i+size),{onConflict:[...new Set(['user_id',...keys[t]])].join(',')}));
     }
   }
   for(const t of [...tables].reverse()){
