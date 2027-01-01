@@ -497,3 +497,36 @@ html{scrollbar-gutter:stable}
 .metadata-cycle-controls button{min-height:40px}
 .metadata-cycle>p{font-size:13px;margin-top:9px}
 @media(max-width:760px){.meaning-choice{padding:14px;gap:10px}.meaning-choice .meaning-text{font-size:15px}.metadata-cycle-controls button{min-height:44px}}
+
+/* Separate book settings from the metadata picker. */
+#modal[data-kind="book-settings"],#modal[data-kind="book-correction"]{width:min(500px,100%);max-height:86dvh;padding:26px}
+.book-settings-name{font-size:15px;line-height:1.4;font-weight:600;margin:0 0 18px;color:var(--text)}
+.book-settings-name span{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+.book-loan-settings{margin:19px 0 0;padding:16px 0 0;border-top:1px solid var(--border)}
+.book-loan-settings .loan-check{margin:0}
+.book-settings-actions{align-items:center;flex-wrap:wrap}
+.book-settings-actions .book-delete{margin-right:auto;color:var(--danger,#c43b3b);padding-left:0}
+.correction-tabs{display:flex;gap:3px;padding:4px;border:1px solid var(--border);background:var(--bg);border-radius:13px;margin-bottom:18px}
+.correction-tabs button{flex:1;min-height:40px;border-radius:10px;font-size:14px;color:var(--muted);font-weight:600}
+.correction-tabs button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 5px #0001}
+.correction-content{min-width:0}
+.correction-cover{display:flex;justify-content:center;padding:4px 0 10px}
+.correction-cover .cover{width:126px;height:auto;aspect-ratio:2/3}
+.correction-description{font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:34dvh;overflow:auto;padding:3px 4px}
+.correction-source{text-align:center;font-size:12px;color:var(--muted);margin:8px 0 12px}
+.correction-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.correction-controls button{min-height:40px}
+#correctionCounter{font-size:13px;white-space:nowrap}
+#correctionStatus,#coverMessage{font-size:12px;line-height:1.5;margin:7px 0}
+#correctionStatus:empty,#coverMessage:empty{display:none}
+#customCoverTools{padding-top:14px;margin-top:16px;border-top:1px solid var(--border)}
+.correction-custom{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.correction-custom .secondary{font-size:13px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+#pasteBox{margin-top:10px}
+#customCoverTools[hidden],#pasteBox[hidden]{display:none}
+@media(max-width:760px){
+ #modal[data-kind="book-settings"],#modal[data-kind="book-correction"]{padding:20px;max-height:85dvh;border-radius:23px}
+ .correction-tabs button,.correction-controls button,.correction-custom .secondary{min-height:44px}
+ .book-settings-actions{gap:8px}
+ .book-settings-actions .book-delete{font-size:13px}
+}
