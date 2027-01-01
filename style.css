@@ -473,3 +473,27 @@ html{scrollbar-gutter:stable}
  .heat-legend{gap:2px}
  .heat-legend .heat-cell{width:8px;height:8px}
 }
+
+/* Activity tooltip, read-only catalog metadata and accessible dictionary senses. */
+.heat-tooltip{position:fixed;z-index:10000;pointer-events:none;max-width:min(340px,calc(100vw - 16px));padding:11px 14px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 28px #0002;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.heat-tooltip strong{display:block;margin-bottom:4px;font-size:13px}
+.heat-tooltip div{color:var(--muted)}
+#bookForm input[readonly],#bookForm textarea[readonly],#entryForm input[readonly]{background:transparent;border-color:transparent;box-shadow:none;padding-left:0;cursor:default;color:var(--text)}
+.saved-definition{font-size:15px;line-height:1.6;padding:6px 0 12px;white-space:pre-wrap}
+.meaning-list{display:grid;gap:8px;margin:10px 0 14px}
+.meaning-choice{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border);border-radius:14px;padding:13px 14px;cursor:pointer;background:var(--surface);line-height:1.5;transition:border-color .15s,background .15s}
+.meaning-choice:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.meaning-choice input[type=radio]{width:18px;height:18px;flex:none;margin:3px 0 0;accent-color:var(--accent)}
+.meaning-choice>span{min-width:0;display:grid;gap:4px}
+.meaning-choice .meaning-text{font-size:14px;overflow-wrap:anywhere}
+.meaning-choice .dict-example{font-size:13px;color:var(--muted);font-style:italic}
+.metadata-cycle{border:1px solid var(--border);border-radius:14px;padding:15px;margin-top:12px}
+.metadata-cycle h4{margin:0 0 12px}
+.metadata-cycle-preview{display:grid;justify-items:center;gap:10px}
+.metadata-cycle-preview .cover{width:110px;aspect-ratio:2/3;height:auto}
+.metadata-cycle-preview .book-description{width:100%;max-height:280px;overflow:auto;margin:0;line-height:1.55;white-space:pre-wrap}
+.metadata-cycle-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.metadata-cycle-controls span{font-size:12px;color:var(--muted)}
+.metadata-cycle-controls button{min-height:40px}
+.metadata-cycle>p{font-size:13px;margin-top:9px}
+@media(max-width:760px){.meaning-choice{padding:14px;gap:10px}.meaning-choice .meaning-text{font-size:15px}.metadata-cycle-controls button{min-height:44px}}
