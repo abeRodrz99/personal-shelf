@@ -27,3 +27,22 @@ Copy .env.example to .env.local and fill in the URLs and key. Run npm install an
 
 ### Library loans and book metadata
 Run `neon/002_book_metadata.sql` in the production database and refresh the Data API schema cache before deploying. Add `HARDCOVER_API_KEY` as a server-side Vercel environment variable (never use a `VITE_` prefix). Existing records are preserved. Custom pasted images are resized and saved in the book's image field.
+
+### Automatic library loan email reminders
+
+Shelf checks the configured account's library loans every morning and sends one email per book two days before its return date and again on the due date. The scheduled job uses Chicago calendar dates and runs at 13:00 UTC (7 AM CST / 8 AM CDT; Vercel Hobby can start later within the scheduled hour). It runs even when Shelf is closed.
+
+One-time production setup:
+
+1. In the Neon SQL Editor, on the same branch and database as Shelf, run `neon/003_loan_reminders.sql` (after migration 002). It creates a private delivery ledger to prevent duplicate reminders, and leaves existing books unchanged.
+2. Create a free [Resend](https://resend.com/) account, verify a sending domain in Resend, and create a sending-only API key scoped to that domain.
+3. In the Shelf project in Vercel, add these **server-only Production** environment variables. Do not add a `VITE_` prefix or commit their values.
+   - `RESEND_API_KEY`: your sending-only Resend API key.
+   - `SHELF_REMINDER_FROM`: a verified sender, e.g. `Shelf <reminders@rodrz.me>` if that domain is verified.
+   - `SHELF_REMINDER_EMAIL`: the exact email of your Shelf login. Only this one account receives reminders.
+   - `SHELF_DATABASE_URL`: a Neon PostgreSQL connection string for the production database owner (not the Data API URL). The server needs to read the chosen account's loans and write the private ledger. Keep this credential secret.
+   - `CRON_SECRET`: a unique randomly generated secret (32+ characters). Vercel uses it to authenticate cron requests.
+4. Redeploy, then check the production project's Cron Jobs dashboard for `/api/loan-reminders`. You can run it manually from there after setup to check today's eligible loans. A successful JSON response reports counts only; a failed job can be retried the same day.
+5. To stop a loan's future reminders, edit its return date when it is renewed, or clear the return date/uncheck Library book when returned. Finished reading status alone does not mark a loan returned.
+
+The schedule only sends on the two relevant calendar days, not on every day a book is overdue. If a provider or database outage prevents a send, the handler retries transient email errors but does not send a stale reminder on the next day. Resend's idempotency key and the private delivery ledger prevent repeat sends for the same loan, return date, and offset.

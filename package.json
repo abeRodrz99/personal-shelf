@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@neon/neon-js": "0.10.5",
+    "@neondatabase/serverless": "1.2.2",
     "mespeak": "2.0.2"
   },
   "devDependencies": {
