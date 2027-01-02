@@ -532,9 +532,16 @@ html{scrollbar-gutter:stable}
  .book-settings-actions .book-delete{font-size:13px}
 }
 
-/* iOS native date controls have an intrinsic width which can exceed the form. */
+/* A compact visible shell prevents WebKit's native date input from inflating its layout. */
 #historyForm{min-width:0;max-width:100%}
-#historyForm input[type="date"]{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:46px;min-height:0;padding:9px 12px;line-height:1.25;text-align:left}
-#historyForm input[type="date"]::-webkit-date-and-time-value{min-width:0;min-height:0;text-align:left;margin:0}
-#historyForm input[type="date"]::-webkit-datetime-edit{padding:0}
+.compact-date{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:190px;max-width:100%;height:42px;min-height:42px;padding:0 11px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);overflow:hidden;box-sizing:border-box}
+.compact-date-value{font-size:16px;font-weight:400;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.compact-date.empty .compact-date-value,.compact-date-icon{color:var(--muted)}
+.compact-date-icon{display:flex;flex:none;align-items:center}
+.compact-date-icon svg{width:17px;height:17px}
+.compact-date:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.compact-date input[type="date"]{position:absolute;inset:0;z-index:1;display:block;box-sizing:border-box;-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;height:100%;max-height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;opacity:0;background:transparent;cursor:pointer;font-size:16px}
+.compact-date input[type="date"]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.compact-date input[type="date"]::-webkit-date-and-time-value{min-width:0;min-height:0;margin:0;padding:0}
+.compact-date:has(input:disabled){opacity:.5}
 #vocabPageInput{min-width:0;max-width:100%;box-sizing:border-box}

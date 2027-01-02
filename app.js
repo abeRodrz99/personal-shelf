@@ -233,12 +233,27 @@ else if(page==='settings'){html=header('Settings','Personalize and manage your l
 $('#content').dataset.page=page;$('#content').dataset.collection=page==='books'?(libraryList||''):'';$('#content').innerHTML=html;positionLibraryPill();motionAfter(before);if(page==='vocab'&&vocabTerm.trim())scheduleVocabLookup();}
 function go(p){if(p==='books'){libraryList=null;resetLibraryFilters()}page=p;selected=null;render();window.scrollTo(0,0)}
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2500)}
+// Keep the native date picker interactive while sizing the visible control ourselves.
+// Mobile WebKit's intrinsic date-control size can otherwise exceed its CSS dimensions.
+function compactDateFields(root){
+ for(const input of root.querySelectorAll('input[type="date"]')){
+  if(input.parentElement?.classList.contains('compact-date'))continue;
+  const control=document.createElement('div');control.className='compact-date';
+  const display=document.createElement('span');display.className='compact-date-value';display.setAttribute('aria-hidden','true');
+  const glyph=document.createElement('span');glyph.className='compact-date-icon';glyph.setAttribute('aria-hidden','true');
+  glyph.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
+  input.before(control);control.append(display,glyph,input);
+  const update=()=>{const value=input.value;display.textContent=value?new Date(value+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Select date';control.classList.toggle('empty',!value)};
+  input.addEventListener('input',update);input.addEventListener('change',update);update();
+ }
+}
 let modalCloseTimer,modalFocusTimer,modalOrigin=null;
 function modal(title,body,{kind='form'}={}){
  clearTimeout(modalCloseTimer);clearTimeout(modalFocusTimer);
  const overlay=$('#overlay'),panel=$('#modal'),wasOpen=!overlay.hidden&&!overlay.classList.contains('closing');
  if(!wasOpen){modalOrigin=document.activeElement} overlay.getAnimations?.().forEach(a=>a.cancel());panel.getAnimations?.().forEach(a=>a.cancel());overlay.classList.remove('closing');panel.dataset.kind=kind;panel.setAttribute('aria-labelledby','modalTitle');
  panel.innerHTML='<div class="modal-top"><h2 id="modalTitle">'+esc(title)+'</h2><button class="iconbtn" data-close aria-label="Close">'+icon('close')+'</button></div>'+body;
+ compactDateFields(panel);
  overlay.hidden=false;panel.scrollTop=0;document.body.style.overflow='hidden';$('main').inert=true;
  if(!wasOpen){animateElement(overlay,[{opacity:0},{opacity:1}],{duration:160,easing:'ease-out'});animateElement(panel,[{transform:'translateY(10px) scale(.985)'},{transform:'translateY(0) scale(1)'}],{duration:220,easing:'cubic-bezier(.2,.75,.2,1)'})}
  modalFocusTimer=setTimeout(()=>{if(!overlay.hidden&&!overlay.classList.contains('closing'))(kind==='search'?panel.querySelector('#catalogQuery'):kind==='book'||kind==='preview'||matchMedia('(max-width:760px)').matches?panel.querySelector('[data-close]'):panel.querySelector('input,textarea,select')||panel.querySelector('[data-close]'))?.focus({preventScroll:true})},80);
