@@ -24,6 +24,18 @@ export async function searchBooks(q,source='google',signal){
 }
 export const emptyLibrary = () => ({books:[],updates:[],notes:[],words:[],lists:[],baselines:{}});
 const nullable = v => v === '' || v == null ? null : v;
+// Keep existing vocabulary schema compatible; decode legacy context as plain text.
+const vocabLocationPrefix='SHELF_VOCAB_LOCATION_V1\n';
+export function encodeVocabContext(word) {
+  const page=Number(word.page);
+  if(!Number.isSafeInteger(page)||page<1)return nullable(word.context);
+  return vocabLocationPrefix+JSON.stringify({page,context:String(word.context||'')});
+}
+export function decodeVocabContext(value) {
+  const raw=typeof value==='string'?value:'';
+  if(raw.startsWith(vocabLocationPrefix)){try{const item=JSON.parse(raw.slice(vocabLocationPrefix.length));if(Number.isSafeInteger(item.page)&&item.page>0&&typeof item.context==='string')return {page:item.page,context:item.context}}catch{}}
+  return {context:raw};
+}
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null;
 const stamp = v => Number.isFinite(Number(v)) && v != null ? new Date(Number(v)).toISOString() : null;
 const tables = ['books','reading_updates','notes','vocabulary','lists','list_books','user_settings'];
@@ -41,7 +53,7 @@ export function rowsFor(data, settings, user) {
     books,
     reading_updates:data.updates.map(u=>own({id:u.id,book_id:u.bookId,logged_on:u.date,format:u.format,progress:Number(u.progress),created_at:stamp(u.createdAt)||new Date(u.date+'T12:00:00Z').toISOString()})),
     notes:data.notes.map(n=>own({id:n.id,book_id:nullable(n.bookId),note_text:n.text,location:nullable(n.location),noted_on:n.date})),
-    vocabulary:data.words.map(w=>own({id:w.id,book_id:nullable(w.bookId),word:w.word,definition:w.definition,context:nullable(w.context),added_on:w.date})),
+    vocabulary:data.words.map(w=>own({id:w.id,book_id:nullable(w.bookId),word:w.word,definition:w.definition,context:encodeVocabContext(w),added_on:w.date})),
     lists:data.lists.map((l,i)=>own({id:l.id,name:l.name,sort_order:i})),
     list_books:data.lists.flatMap(l=>l.bookIds.map((id,i)=>own({list_id:l.id,book_id:id,sort_order:i}))),
     user_settings:[own({theme:settings.theme||'system',accent_color:nullable(settings.accent)})]
@@ -53,7 +65,7 @@ export function libraryFrom(r) {
   for(const b of r.books) if(b.baseline_date) data.baselines[b.id]={date:b.baseline_date,progress:b.baseline_progress,status:b.baseline_status,format:b.baseline_format};
   data.updates=r.reading_updates.map(u=>({id:u.id,bookId:u.book_id,date:u.logged_on,format:u.format,progress:u.progress,createdAt:Date.parse(u.created_at)}));
   data.notes=r.notes.map(n=>({id:n.id,bookId:n.book_id||'',text:n.note_text,location:n.location||'',date:n.noted_on}));
-  data.words=r.vocabulary.map(w=>({id:w.id,bookId:w.book_id||'',word:w.word,definition:w.definition,context:w.context||'',date:w.added_on}));
+  data.words=r.vocabulary.map(w=>({id:w.id,bookId:w.book_id||'',word:w.word,definition:w.definition,...decodeVocabContext(w.context),date:w.added_on}));
   data.lists=r.lists.sort((a,b)=>a.sort_order-b.sort_order).map(l=>({id:l.id,name:l.name,bookIds:r.list_books.filter(x=>x.list_id===l.id).sort((a,b)=>a.sort_order-b.sort_order).map(x=>x.book_id)}));
   return {data,settings:{theme:r.user_settings[0]?.theme||'system',accent:r.user_settings[0]?.accent_color||null}};
 }
